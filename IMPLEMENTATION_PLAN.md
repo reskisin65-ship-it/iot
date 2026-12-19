@@ -1,0 +1,68 @@
+# IoT Control Center — Implementation Plan
+
+## Phase 0 — Repository audit
+
+- [x] Read `INSTRUKSI_COPILOT_IOT_CONTROL_CENTER.md` and audit the repository.
+- [x] Record existing code, required stack, assumptions, and external blockers.
+- [x] Preserve the existing React, Express, PostgreSQL, MQTT, and firmware work.
+
+## Phases and status
+
+| Phase                            | Scope                                                                                                                                       | Status                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1 — Project foundation           | npm workspaces, React/Vite, Express/TypeScript, configuration, health/readiness endpoints, PostgreSQL and Mosquitto development setup, docs | Complete for local development; Compose startup is not currently verified       |
+| 2 — UI shell and account access  | Responsive application shell, real registration/login/logout, protected routes, loading/error/empty states                                  | Complete; UI no longer falls back to demo data                                  |
+| 3 — Database and authentication  | PostgreSQL schema/migrations, password hashing, HttpOnly session cookie, user ownership                                                     | Complete for local MVP                                                          |
+| 4 — Device and resource API      | Provisioning, credential rotation, device/datastream/actuator operations, ownership checks                                                  | Complete for local MVP                                                          |
+| 5 — MQTT communication           | Telemetry persistence, payload validation, device credential checks, command publish/ack/timeout, simulator                                 | Complete for local integration testing; development broker is anonymous         |
+| 6 — ESP32 firmware               | Wi-Fi/MQTT reconnect, telemetry, device credentials, timestamp generation, command expiry, acknowledgments, availability                    | Implemented; PlatformIO build and physical device validation remain outstanding |
+| 7 — Realtime frontend            | Authenticated Socket.IO sessions and user-scoped updates                                                                                    | Complete; local session and telemetry flow verified                             |
+| 8 — History and dashboards       | Telemetry history and CSV, persisted dashboards/widgets, charts and ownership checks                                                        | Complete for local MVP                                                          |
+| 9 — Automation                   | Server-evaluated rules, cooldown, actuator command and execution history                                                                    | Implemented; simulator can be used for local end-to-end verification            |
+| 10 — Hardening and documentation | Validation, error handling, security notes, developer setup and quality checks                                                              | Complete for local MVP; production controls remain external                     |
+| 11 — Production deployment       | TLS, broker authentication/ACL, deployment, backup/restore, external device verification                                                    | Not complete; requires production infrastructure and hardware                   |
+
+## Current product-data policy
+
+- Product pages read user-owned resources from the API and PostgreSQL.
+- Telemetry is displayed only after being received and persisted by the backend.
+- No development seed account/device or frontend demo-data fallback is used by
+  the product.
+- The simulator is opt-in and must be configured with a provisioned device
+  code and one-time credential. Its synthetic readings are only for integration
+  testing.
+- Physical ESP32 readings are not available in this environment.
+
+## Local verification history
+
+Previously verified against local PostgreSQL 18 and Mosquitto:
+
+- Migrations and readiness check.
+- Account login, session cookie, and cross-user device isolation.
+- MQTT telemetry persistence and latest/history API.
+- LED command acknowledged by the simulator.
+- Automation rule evaluation and execution history.
+- Dashboard creation.
+
+The earlier checks used a development seed fixture; that seed script has since
+been removed to avoid creating an implicit demo account or device.
+
+## Current validation record
+
+- `npm run format:check`: passed.
+- `npm run lint`: passed with no warnings.
+- `npm run typecheck`: passed for frontend and backend.
+- `npm test`: passed (3 backend tests).
+- `npm run build`: passed for frontend and backend. Vite reports a 945 KB
+  minified JavaScript chunk warning; build succeeds.
+- Live `/ready`: passed with PostgreSQL and MQTT connected.
+- Browser smoke check: account registration, authenticated navigation, device
+  provisioning, datastream creation, and actuator creation passed.
+- MQTT integration check: a registered account provisioned a device; the
+  simulator sent two authenticated telemetry streams that persisted; a bad
+  device credential was rejected; an LED command was acknowledged and its
+  actuator state persisted.
+- Temporary smoke-test accounts and simulator processes were removed.
+- Docker Compose startup and PlatformIO firmware build were unavailable or not
+  run. Physical ESP32, sensors, relay, broker TLS/ACL, and production deployment
+  remain unverified.

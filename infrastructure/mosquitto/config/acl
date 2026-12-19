@@ -1,0 +1,6 @@
+# Development template only.
+# Device ESP32-001 may publish and subscribe only its own topics.
+topic read iot/v1/devices/ESP32-001/commands
+topic write iot/v1/devices/ESP32-001/telemetry
+topic write iot/v1/devices/ESP32-001/state
+topic write iot/v1/devices/ESP32-001/availability
