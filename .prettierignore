@@ -1,5 +1,6 @@
 node_modules
 **/dist
+**/.pio
 **/coverage
 package-lock.json
 INSTRUKSI_COPILOT_IOT_CONTROL_CENTER.md

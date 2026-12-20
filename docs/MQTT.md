@@ -25,6 +25,18 @@ Commands include a UUID, schema version, expiry and actuator payload.
 Acknowledgment only changes command status after the command ID, device,
 actuator, requested value, and expiry match.
 
+The Smart Room firmware publishes these datastream keys in `values`:
+`temperature`, `humidity`, `light` (raw 12-bit ADC reading), `dark`, `motion`,
+`led`, `buzzer`, `auto_mode`, and `dht_valid`. Temperature and humidity are
+omitted when the DHT read fails; the remaining values continue to be published.
+Provision matching datastreams in the web app before expecting the backend to
+persist each value.
+
+Supported Smart Room switch actuators are `led` and `auto_mode`. Setting `led`
+manually disables automatic lighting; setting `auto_mode` to `true` resumes
+automatic control. The buzzer remains an automatic temperature alarm and is
+reported as telemetry rather than controlled through MQTT.
+
 Development Mosquitto uses anonymous access only for local testing. Production
 must use broker credentials, per-device ACLs and TLS on port 8883. Application
 payload credential checks do not prevent unauthorized clients from subscribing
