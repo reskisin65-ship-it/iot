@@ -119,6 +119,23 @@
     seconds. Restarting it produced a new boot ID and new message IDs.
   - No HP/Wi-Fi proof is claimed; Stage 3's phone verification remains
     outstanding. No physical ESP32, sensor, or board test was performed.
+- Stage 5 end-to-end integration completed on 2026-12-21:
+  - The backend rate limiter was configurable with a default of 300
+    requests/minute and retained JSON 429 protection. Health/readiness remain
+    excluded from the rate limiter.
+  - The frontend debounces telemetry Socket.IO reloads to one API load after
+    300 ms, preventing a nine-event telemetry publish from causing a request
+    storm.
+  - Browser UI proof used sequential `led=false` and `auto_mode=true` clicks;
+    both received ACK and no HTTP 429 occurred.
+  - Browser history loaded persisted telemetry after the local datetime-range
+    initialization was corrected; CSV export button was exercised.
+  - Cross-user device isolation, wrong credential/key rejection, and offline
+    command rejection were verified.
+  - Native Mosquitto was stopped/restarted on alternate port 1884 and the
+    backend reconnected/subscribed. Backend restart preserved persisted data.
+  - Docker Compose remains unverified because Docker is unavailable.
+  - Stage 3 phone/HP verification remains outstanding and is not claimed.
 - Stage 0 baseline recorded on 2026-12-20:
   - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
     `7670b51cf9e2dd23179c571a65275d675351de13`.

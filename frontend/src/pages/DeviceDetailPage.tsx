@@ -607,13 +607,19 @@ export default function DeviceDetailPage() {
   }, []);
   useEffect(() => {
     if (!socket) return;
-    socket.on("telemetry:update", load);
+    let telemetryReloadTimer: number | undefined;
+    const scheduleTelemetryReload = () => {
+      window.clearTimeout(telemetryReloadTimer);
+      telemetryReloadTimer = window.setTimeout(() => void load(), 300);
+    };
+    socket.on("telemetry:update", scheduleTelemetryReload);
     socket.on("device:status", load);
     socket.on("command:update", load);
     socket.on("actuator:state", load);
     socket.on("connect", load);
     return () => {
-      socket.off("telemetry:update", load);
+      window.clearTimeout(telemetryReloadTimer);
+      socket.off("telemetry:update", scheduleTelemetryReload);
       socket.off("device:status", load);
       socket.off("command:update", load);
       socket.off("actuator:state", load);
