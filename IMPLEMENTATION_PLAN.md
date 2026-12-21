@@ -33,6 +33,43 @@
   testing.
 - Physical ESP32 readings are not available in this environment.
 
+## Smart Room web phase
+
+- Current focus: complete the web application first. Physical assembly,
+  calibration, board upload, and hardware testing begin only after the web
+  gates are complete and a human approves them.
+- Stage 0 is the active baseline stage. The web contract is locked in
+  `docs/SMART_ROOM_WEB_CONTRACT.md` and follows
+  `docs/INSTRUKSI_COPILOT_SMART_ROOM_WEB.md` section 2.
+- Existing active firmware, MQTT, and architecture documentation uses the same
+  Smart Room key set; no conflicting web contract was found.
+- Stage 1 backend preset completed on 2026-12-20:
+  - Migration `003_smart_room_template.sql` applied locally.
+  - Smart Room creation provisioned 9 datastreams and 2 actuators.
+  - Re-running apply-preset reported all 9 datastreams and 2 actuators as
+    existing without duplicating them.
+  - Generic device creation remained unchanged with zero preset resources.
+  - Apply-preset rejected a non-owner with 404.
+  - Automation targeting `led` on Smart Room returned
+    `SMART_ROOM_AUTOMATION_FORBIDDEN`; the same automation remained valid on a
+    generic device.
+  - `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
+    passed. Repository format check still fails only because the untracked
+    `docs/INSTRUKSI_COPILOT_SMART_ROOM_WEB.md` remains unformatted.
+- Stage 0 baseline recorded on 2026-12-20:
+  - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
+    `7670b51cf9e2dd23179c571a65275d675351de13`.
+  - Node `v20.19.6`; npm `10.8.2`.
+  - Initial worktree was not clean: the old
+    `docs/INSTRUKSI_COPILOT_SMART_ROOM_UAS_IOT.md` was deleted and
+    `docs/INSTRUKSI_COPILOT_SMART_ROOM_WEB.md` was untracked. Those human
+    changes are preserved.
+  - `npm run format:check` failed because the untracked instruction document
+    was not formatted by Prettier.
+  - `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
+    passed. `npm test` ran 3 backend tests. The build emitted the existing
+    945 KB Vite chunk-size warning.
+
 ## Local verification history
 
 Previously verified against local PostgreSQL 18 and Mosquitto:

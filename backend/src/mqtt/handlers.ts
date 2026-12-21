@@ -326,7 +326,11 @@ async function evaluateAutomations(
      JOIN actuators a ON a.device_id=d.id
      WHERE r.device_id=$1 AND r.enabled=TRUE
        AND r.condition_config->>'datastream_key'=$2
-       AND r.action_config->>'actuator_key'=a.actuator_key`,
+       AND r.action_config->>'actuator_key'=a.actuator_key
+       AND NOT (
+         d.template='smart_room'
+         AND r.action_config->>'actuator_key' IN ('led','auto_mode')
+       )`,
     [deviceId, streamKey],
   );
 
