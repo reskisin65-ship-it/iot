@@ -6,6 +6,7 @@ import { databasePool } from "./db/pool.js";
 import { closeMqtt, connectMqtt } from "./mqtt/client.js";
 import { subscribeDeviceTopics } from "./mqtt/handlers.js";
 import { startCommandTimeoutJob } from "./jobs/command-timeout.js";
+import { startOfflineStatusJob } from "./jobs/offline-status.js";
 import { createSocketServer } from "./sockets/socket-server.js";
 
 const mqttClient = connectMqtt();
@@ -13,7 +14,9 @@ const httpServer = createServer(app);
 createSocketServer(httpServer);
 const commandTimeoutJob = startCommandTimeoutJob();
 commandTimeoutJob.unref();
-const server = httpServer.listen(config.PORT, () => {
+const offlineStatusJob = startOfflineStatusJob();
+offlineStatusJob.unref();
+const server = httpServer.listen(config.PORT, "0.0.0.0", () => {
   console.log(
     JSON.stringify({
       level: "info",
@@ -26,6 +29,7 @@ const server = httpServer.listen(config.PORT, () => {
 
 async function shutdown(signal: string): Promise<void> {
   clearInterval(commandTimeoutJob);
+  clearInterval(offlineStatusJob);
   console.log(
     JSON.stringify({ level: "info", message: "Shutting down", signal }),
   );

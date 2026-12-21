@@ -1,8 +1,7 @@
 import axios from "axios";
 
-export const apiBaseUrl =
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000/api/v1";
-export const apiOrigin = new URL(apiBaseUrl).origin;
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+export const apiOrigin = new URL(apiBaseUrl, window.location.origin).origin;
 
 export const api = axios.create({
   baseURL: apiBaseUrl,

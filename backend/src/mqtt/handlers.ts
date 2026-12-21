@@ -8,28 +8,37 @@ import { emitToUser } from "../sockets/socket-server.js";
 import { randomUUID } from "node:crypto";
 import { connectMqtt } from "./client.js";
 
-const telemetrySchema = z.object({
+const optionalTimestampSchema = z.preprocess((value) => {
+  if (typeof value !== "string") return undefined;
+  return Number.isNaN(new Date(value).getTime()) ? undefined : value;
+}, z.string().datetime().optional());
+
+export function resolveTimestamp(timestamp: string | undefined): string {
+  return timestamp ?? new Date().toISOString();
+}
+
+export const telemetrySchema = z.object({
   device_credential: z.string().min(1).max(128),
   message_id: z.string().min(1).max(100),
   schema_version: z.literal(1),
-  timestamp: z.string().datetime(),
+  timestamp: optionalTimestampSchema,
   values: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])),
 });
 
-const stateSchema = z.object({
+export const stateSchema = z.object({
   device_credential: z.string().min(1).max(128),
   command_id: z.string().uuid(),
   schema_version: z.literal(1),
   actuator: z.string().min(1).max(64),
   value: z.union([z.boolean(), z.number(), z.string()]),
   success: z.boolean(),
-  timestamp: z.string().datetime(),
+  timestamp: optionalTimestampSchema,
 });
 
-const availabilitySchema = z.object({
+export const availabilitySchema = z.object({
   device_credential: z.string().min(1).max(128),
   status: z.enum(["online", "offline"]),
-  timestamp: z.string().datetime(),
+  timestamp: optionalTimestampSchema,
 });
 
 export function subscribeDeviceTopics(client: MqttClient): void {
@@ -83,7 +92,7 @@ async function handleMessage(topic: string, payload: Buffer): Promise<void> {
   }
 }
 
-async function handleTelemetry(
+export async function handleTelemetry(
   deviceCode: string,
   payload: unknown,
 ): Promise<void> {
@@ -96,6 +105,7 @@ async function handleTelemetry(
   );
   if (!device) return;
 
+  const recordedAt = resolveTimestamp(parsed.data.timestamp);
   const client = await databasePool.connect();
   const newReadings: Array<{
     datastream_id: string;
@@ -120,20 +130,14 @@ async function handleTelemetry(
         const inserted = await client.query(
           `INSERT INTO telemetry(device_id,datastream_id,numeric_value,recorded_at,message_id)
            VALUES($1,$2,$3,$4,$5) ON CONFLICT (datastream_id,message_id) WHERE message_id IS NOT NULL DO NOTHING`,
-          [
-            device.id,
-            datastream.id,
-            value,
-            parsed.data.timestamp,
-            parsed.data.message_id,
-          ],
+          [device.id, datastream.id, value, recordedAt, parsed.data.message_id],
         );
         if (inserted.rowCount) {
           newReadings.push({
             datastream_id: datastream.id,
             stream_key: streamKey,
             value,
-            recorded_at: parsed.data.timestamp,
+            recorded_at: recordedAt,
           });
         }
       } else if (
@@ -143,20 +147,14 @@ async function handleTelemetry(
         const inserted = await client.query(
           `INSERT INTO telemetry(device_id,datastream_id,boolean_value,recorded_at,message_id)
            VALUES($1,$2,$3,$4,$5) ON CONFLICT (datastream_id,message_id) WHERE message_id IS NOT NULL DO NOTHING`,
-          [
-            device.id,
-            datastream.id,
-            value,
-            parsed.data.timestamp,
-            parsed.data.message_id,
-          ],
+          [device.id, datastream.id, value, recordedAt, parsed.data.message_id],
         );
         if (inserted.rowCount) {
           newReadings.push({
             datastream_id: datastream.id,
             stream_key: streamKey,
             value,
-            recorded_at: parsed.data.timestamp,
+            recorded_at: recordedAt,
           });
         }
       } else if (
@@ -166,20 +164,14 @@ async function handleTelemetry(
         const inserted = await client.query(
           `INSERT INTO telemetry(device_id,datastream_id,string_value,recorded_at,message_id)
            VALUES($1,$2,$3,$4,$5) ON CONFLICT (datastream_id,message_id) WHERE message_id IS NOT NULL DO NOTHING`,
-          [
-            device.id,
-            datastream.id,
-            value,
-            parsed.data.timestamp,
-            parsed.data.message_id,
-          ],
+          [device.id, datastream.id, value, recordedAt, parsed.data.message_id],
         );
         if (inserted.rowCount) {
           newReadings.push({
             datastream_id: datastream.id,
             stream_key: streamKey,
             value,
-            recorded_at: parsed.data.timestamp,
+            recorded_at: recordedAt,
           });
         }
       }
@@ -219,6 +211,7 @@ async function handleState(
   );
   if (!device) return;
 
+  const timestamp = resolveTimestamp(parsed.data.timestamp);
   const client = await databasePool.connect();
   let acknowledged: Record<string, unknown> | undefined;
   try {
@@ -240,7 +233,7 @@ async function handleState(
         parsed.data.actuator,
         parsed.data.success ? "acknowledged" : "failed",
         parsed.data.success ? null : "Device reported command failure",
-        parsed.data.timestamp,
+        timestamp,
         parsed.data.success,
         JSON.stringify(parsed.data.value),
       ],
@@ -256,11 +249,7 @@ async function handleState(
        SET state=jsonb_build_object('value',$2::jsonb,'updated_at',$3::timestamptz),
            updated_at=NOW()
        WHERE id=$1`,
-      [
-        acknowledged.actuator_id,
-        JSON.stringify(parsed.data.value),
-        parsed.data.timestamp,
-      ],
+      [acknowledged.actuator_id, JSON.stringify(parsed.data.value), timestamp],
     );
     await client.query("COMMIT");
   } catch (error) {

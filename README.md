@@ -22,9 +22,10 @@ Mosquitto:
 docker compose -f infrastructure/docker-compose.yml up -d
 ```
 
-The Compose PostgreSQL credentials match the example `.env`. The Mosquitto
-broker is anonymous and bound to localhost for development only; never expose
-it to a network.
+The Compose PostgreSQL credentials match the example `.env`. PostgreSQL stays
+bound to localhost. The Mosquitto broker is anonymous and listens on
+`0.0.0.0:1883` for a trusted private lab network only; never expose it to the
+internet.
 
 If using native Windows services instead, start PostgreSQL and Mosquitto
 yourself and set `DATABASE_URL` and `MQTT_URL` in `.env`.
@@ -38,11 +39,21 @@ npm run dev
 ```
 
 Open <http://localhost:5173>, register a real account, sign in, and use **My
-Devices** to provision a device. Copy and save the generated device credential
+Devices** to provision a device. The frontend uses same-origin `/api/v1`,
+`/ready`, and `/socket.io` paths, so a phone can open
+`http://<laptop-ip>:5173` without using `localhost` on the phone. Copy and save
+the generated device credential
 when shown; it is displayed only once. Open the device to add datastream keys
 and actuator keys that match your firmware. The API is at
 <http://localhost:4000>; `/health` reports liveness and `/ready` checks
 PostgreSQL and MQTT connectivity.
+
+## Local network runbook
+
+See [`docs/WEB_RUNBOOK.md`](./docs/WEB_RUNBOOK.md) for native Windows or
+Docker broker startup, laptop IP discovery, Windows firewall rules, phone
+access, broker checks, and recovery steps. Docker is optional; native
+Mosquitto can be used when available.
 
 ## Optional simulator for integration testing
 

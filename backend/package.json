@@ -10,7 +10,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "simulate:device": "tsx src/simulator/device-simulator.ts",
     "typecheck": "tsc --noEmit",
-    "test": "cross-env NODE_ENV=test DATABASE_URL=postgresql://iot_user:development_password@localhost:5432/iot_control_center MQTT_URL=mqtt://localhost:1883 tsx --test tests/health.test.ts tests/api.test.ts tests/smart-room-preset.test.ts"
+    "test": "cross-env NODE_ENV=test DATABASE_URL=postgresql://iot_user:development_password@localhost:5432/iot_control_center MQTT_URL=mqtt://localhost:1883 tsx --test tests/health.test.ts tests/api.test.ts tests/smart-room-preset.test.ts tests/stage3-network.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -71,6 +71,31 @@
     passed. Targeted Prettier checks for the three changed frontend files
     pass; repository format check remains blocked only by the untracked,
     unformatted instruction document.
+- Stage 3 lab-network work completed on 2026-12-21 with network proof
+  outstanding:
+  - Docker Compose publishing changed from localhost-only to `1883:1883`;
+    Mosquitto config listens on `0.0.0.0:1883`. PostgreSQL remains
+    `127.0.0.1:5432`.
+  - Frontend now defaults to same-origin `/api/v1`, `/ready`, and
+    `/socket.io`; Vite proxies those paths to backend port 4000. Backend
+    listens explicitly on `0.0.0.0`.
+  - MQTT telemetry, state, and availability timestamps are optional. Missing
+    or invalid values use backend reception time; valid device timestamps remain
+    accepted.
+  - A five-second offline-status job marks online devices offline after
+    `last_seen` exceeds 15 seconds and emits `device:status`.
+  - `docs/WEB_RUNBOOK.md` documents native/Docker broker startup, firewall,
+    phone access, checks, and recovery.
+  - Native Mosquitto 2.1.4 is available. A repository-config broker
+    successfully accepted an MQTT publish to the laptop Wi-Fi IPv4 address,
+    but that was a same-machine IPv4 probe, not proof from a phone or second
+    device on the Wi-Fi.
+  - Browser access through the laptop Wi-Fi IPv4 address returned the frontend,
+    `/api/v1/auth/me` returned 401 through the Vite proxy, and Socket.IO
+    polling returned 200. This proves same-origin routing from the laptop
+    browser but not from an actual phone.
+  - Docker is unavailable, so Docker Compose broker verification remains
+    untested. Physical phone/Wi-Fi proof remains outstanding.
 - Stage 0 baseline recorded on 2026-12-20:
   - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
     `7670b51cf9e2dd23179c571a65275d675351de13`.
