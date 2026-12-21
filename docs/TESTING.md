@@ -50,6 +50,9 @@ device. A native Mosquitto broker and the opt-in simulator supplied telemetry.
   not marked passed.
 - Docker Compose was not verified because Docker is unavailable.
 - No physical ESP32, sensor, relay, buzzer, or board test was performed.
+- The Windows native setup is documented and was exercised for backend,
+  frontend, PostgreSQL, and native Mosquitto. The Docker Compose path is not
+  verified.
 
 ### Rate-limit diagnosis and fix
 

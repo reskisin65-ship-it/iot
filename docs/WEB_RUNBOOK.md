@@ -1,7 +1,9 @@
 # Smart Room Web Runbook
 
-This runbook is for the local lab network. The anonymous Mosquitto broker is
-only for a trusted private Wi-Fi/LAN. Do not expose port 1883 to the internet.
+This runbook is for the local lab network. The primary documented path uses
+native Windows PostgreSQL and Mosquitto without Docker. The anonymous broker
+is only for a trusted private Wi-Fi/LAN. Do not expose port 1883 to the
+internet.
 
 ## 1. Prepare environment
 
@@ -18,7 +20,8 @@ using `localhost` to mean the phone itself.
 
 ## 2. Start PostgreSQL
 
-Use the repository Compose setup when Docker is available:
+The primary Windows path uses the native PostgreSQL service. Docker Compose
+is optional reference only and is not verified in this environment:
 
 ```powershell
 docker compose -f infrastructure/docker-compose.yml up -d postgres
@@ -31,7 +34,7 @@ configured `DATABASE_URL`.
 
 ## 3. Start Mosquitto
 
-Docker:
+Docker reference only:
 
 ```powershell
 docker compose -f infrastructure/docker-compose.yml up -d mosquitto
@@ -40,7 +43,7 @@ docker compose -f infrastructure/docker-compose.yml up -d mosquitto
 The Compose file publishes `1883:1883`, and the config listens on
 `0.0.0.0:1883`. This is a trusted-lab anonymous broker only.
 
-Native Windows:
+Native Windows primary path:
 
 ```powershell
 mosquitto.exe -c C:\path\to\mosquitto.conf -v
@@ -139,8 +142,9 @@ payload errors.
 - Device appears stale: stop publishing for more than 15 seconds; the backend
   marks it offline. Publish again or send availability online to restore it.
 
-## 9. Stage 4 simulator (not part of Stage 3 execution)
+## 9. Simulator
 
-Stage 3 documents the simulator position but does not execute it. Stage 4
-provides the opt-in Smart Room simulator and scenarios. Do not use simulator
-data for the Stage 3 network proof.
+The opt-in Smart Room simulator is configured with a provisioned device code
+and credential. It sends all nine contract keys every 3 seconds. Use
+`SIMULATOR_SCENARIO=cycle` for a repeated demo or `manual_auto` for command
+proof. Do not use simulator data for a physical hardware claim.

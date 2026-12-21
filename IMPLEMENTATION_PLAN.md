@@ -136,6 +136,27 @@
     backend reconnected/subscribed. Backend restart preserved persisted data.
   - Docker Compose remains unverified because Docker is unavailable.
   - Stage 3 phone/HP verification remains outstanding and is not claimed.
+- Stage 6 web finalization completed on 2026-12-21:
+  - README now documents a zero-to-running Windows native setup without
+    Docker, covering PostgreSQL, Mosquitto, backend, frontend, and simulator.
+  - `docs/UAS_DEMO_SCRIPT.md` provides an ordered UAS demo from a stopped
+    state through account/device creation, simulator, panel, commands,
+    history, CSV, stop/restart, and recovery.
+  - `docs/WEB_RUNBOOK.md` identifies native Windows as the primary path and
+    marks Docker Compose as reference-only/unverified.
+  - `docs/TESTING.md` lists verified automated/browser evidence and explicit
+    unresolved limits.
+  - The web implementation is complete for the documented local/lab scope.
+    Phone/HP proof remains pending human verification. Docker Compose and
+    physical hardware remain unverified.
+- Final web status:
+  - Local/lab web scope is complete: preset, dedicated panel, simulator,
+    realtime, commands, history, CSV, timestamp fallback, stale status,
+    native Windows runbook, UAS demo script, and testing record.
+  - The web is not declared complete for phone/HP access because that proof
+    is pending a human test from a second device.
+  - The web is not declared complete for Docker Compose or physical hardware
+    because those environments remain unavailable/unverified.
 - Stage 0 baseline recorded on 2026-12-20:
   - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
     `7670b51cf9e2dd23179c571a65275d675351de13`.
