@@ -85,24 +85,24 @@ Jangan mengubah kontrak ini tanpa persetujuan manusia. Kontrak mengikuti firmwar
 
 Preset wajib membuat 9 datastream ini persis:
 
-| `stream_key` | Nama tampil | Tipe | Unit | Catatan |
-|---|---|---|---|---|
-| `temperature` | Suhu udara | number | °C | Boleh absen saat sensor gagal |
-| `humidity` | Kelembapan udara | number | % | Boleh absen saat sensor gagal |
-| `light` | Cahaya (ADC LDR) | number | ADC | 0–4095 |
-| `dark` | Ruangan gelap | boolean | — | Hasil threshold firmware/simulator |
-| `motion` | Aktivitas/gerakan | boolean | — | Gerakan dalam 30 detik terakhir |
-| `led` | LED aktual | boolean | — | Keadaan output LED |
-| `buzzer` | Buzzer aktual | boolean | — | Keadaan output buzzer |
-| `auto_mode` | Mode otomatis | boolean | — | `true` AUTO, `false` MANUAL |
-| `dht_valid` | Sensor suhu valid | boolean | — | `false` wajib memunculkan peringatan |
+| `stream_key`  | Nama tampil       | Tipe    | Unit | Catatan                              |
+| ------------- | ----------------- | ------- | ---- | ------------------------------------ |
+| `temperature` | Suhu udara        | number  | °C   | Boleh absen saat sensor gagal        |
+| `humidity`    | Kelembapan udara  | number  | %    | Boleh absen saat sensor gagal        |
+| `light`       | Cahaya (ADC LDR)  | number  | ADC  | 0–4095                               |
+| `dark`        | Ruangan gelap     | boolean | —    | Hasil threshold firmware/simulator   |
+| `motion`      | Aktivitas/gerakan | boolean | —    | Gerakan dalam 30 detik terakhir      |
+| `led`         | LED aktual        | boolean | —    | Keadaan output LED                   |
+| `buzzer`      | Buzzer aktual     | boolean | —    | Keadaan output buzzer                |
+| `auto_mode`   | Mode otomatis     | boolean | —    | `true` AUTO, `false` MANUAL          |
+| `dht_valid`   | Sensor suhu valid | boolean | —    | `false` wajib memunculkan peringatan |
 
 ### 2.3 Actuator Smart Room
 
-| `actuator_key` | Nama tampil | Tipe | Arti |
-|---|---|---|---|
-| `led` | Lampu ruangan (LED) | switch | Kontrol manual; mengirim command masuk MANUAL |
-| `auto_mode` | Mode otomatis | switch | `true` kembali AUTO, `false` MANUAL |
+| `actuator_key` | Nama tampil         | Tipe   | Arti                                          |
+| -------------- | ------------------- | ------ | --------------------------------------------- |
+| `led`          | Lampu ruangan (LED) | switch | Kontrol manual; mengirim command masuk MANUAL |
+| `auto_mode`    | Mode otomatis       | switch | `true` kembali AUTO, `false` MANUAL           |
 
 Tidak ada actuator buzzer dan tidak ada slider pada cakupan web ini.
 
@@ -522,27 +522,34 @@ Garis besar fase perakitan nanti:
 Status: LOLOS / LOLOS DENGAN CATATAN / BELUM LOLOS
 
 ### Yang dikerjakan
+
 - ...
 
 ### File yang diubah
+
 - `path/file` — ringkasan perubahan
 
 ### Checklist
+
 - Lolos: [jumlah]/[total]
 - Belum lolos:
   - [ ] item — alasan dan bukti/blocker
 
 ### Bukti pemeriksaan
+
 - `perintah` — hasil ringkas
 - Pengujian manual — langkah, hasil diharapkan, hasil aktual
 
 ### Risiko/blocker
+
 - ...
 
 ### Keputusan yang dibutuhkan manusia
+
 - ... / Tidak ada
 
 ### Rekomendasi stage berikutnya
+
 - Boleh lanjut ke Stage [nomor] / Jangan lanjut karena ...
 ```
 
