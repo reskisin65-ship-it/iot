@@ -38,7 +38,7 @@
 - Current focus: complete the web application first. Physical assembly,
   calibration, board upload, and hardware testing begin only after the web
   gates are complete and a human approves them.
-- Stage 0 is the active baseline stage. The web contract is locked in
+- Stage 0 baseline is complete. The web contract is locked in
   `docs/SMART_ROOM_WEB_CONTRACT.md` and follows
   `docs/INSTRUKSI_COPILOT_SMART_ROOM_WEB.md` section 2.
 - Existing active firmware, MQTT, and architecture documentation uses the same
@@ -56,6 +56,21 @@
   - `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
     passed. Repository format check still fails only because the untracked
     `docs/INSTRUKSI_COPILOT_SMART_ROOM_WEB.md` remains unformatted.
+- Stage 2 frontend dashboard completed on 2026-12-21:
+  - Device creation exposes Generic/Smart Room templates, and existing generic
+    devices can apply the Smart Room preset with confirmation.
+  - Smart Room detail uses a dedicated panel for all nine contract values,
+    online/offline and stale-data status, DHT failure warnings, LED/buzzer
+    state, AUTO/MANUAL mode, command feedback, and separate numeric history
+    charts.
+  - Browser smoke used a temporary account and device on local
+    frontend/backend/PostgreSQL. It verified fresh telemetry, stale telemetry,
+    `dht_valid=false`, and command history payloads `led=false` and
+    `auto_mode=false`.
+  - `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`
+    passed. Targeted Prettier checks for the three changed frontend files
+    pass; repository format check remains blocked only by the untracked,
+    unformatted instruction document.
 - Stage 0 baseline recorded on 2026-12-20:
   - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
     `7670b51cf9e2dd23179c571a65275d675351de13`.
