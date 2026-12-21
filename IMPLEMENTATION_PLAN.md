@@ -96,6 +96,29 @@
     browser but not from an actual phone.
   - Docker is unavailable, so Docker Compose broker verification remains
     untested. Physical phone/Wi-Fi proof remains outstanding.
+- Stage 4 Smart Room simulator completed on 2026-12-21:
+  - The simulator now publishes all nine contract keys every 3 seconds.
+  - It uses a random boot ID plus monotonic sequence for unique `message_id`
+    values and sends online/offline availability with a non-retained last will.
+  - Smart Room AUTO lighting, 30-second motion hold, temperature hysteresis,
+    DHT failure, manual LED, and return-to-AUTO transitions are implemented
+    as testable state logic.
+  - `led` and `auto_mode` commands produce ACK state; invalid/duplicate
+    commands are rejected safely and valid commands trigger immediate telemetry.
+  - `SIMULATOR_SCENARIO` supports cycle and the documented named scenarios.
+  - Automated tests cover state transitions, command behavior, unique message
+    IDs, scenario inputs, and missing credential rejection.
+  - Local integration used native Mosquitto, PostgreSQL, backend, frontend,
+    temporary account/device, and the opt-in simulator. The browser panel
+    displayed fresh nine-key telemetry, realtime charts, and DHT failure
+    warnings.
+  - The `cycle` scenario produced bright/dark, motion, temperature high/low,
+    and DHT-failure transitions. `led=false` and `auto_mode=true` commands
+    were acknowledged by the simulator and recorded as `acknowledged`.
+  - Stopping the simulator produced `status='offline'` after roughly 15
+    seconds. Restarting it produced a new boot ID and new message IDs.
+  - No HP/Wi-Fi proof is claimed; Stage 3's phone verification remains
+    outstanding. No physical ESP32, sensor, or board test was performed.
 - Stage 0 baseline recorded on 2026-12-20:
   - Repository: `reskisin65-ship-it/iot`; branch `main`; HEAD
     `7670b51cf9e2dd23179c571a65275d675351de13`.

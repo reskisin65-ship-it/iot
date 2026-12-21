@@ -1,108 +1,202 @@
 import "dotenv/config";
-import mqtt from "mqtt";
+import mqtt, { type MqttClient } from "mqtt";
 import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
+
+import {
+  createBootMessageId,
+  scenarioInput,
+  SmartRoomState,
+  type SmartRoomScenario,
+} from "./smart-room.js";
 
 const brokerUrl = process.env.MQTT_URL ?? "mqtt://localhost:1883";
-const deviceCode = process.env.SIMULATOR_DEVICE_CODE;
-const deviceCredential = process.env.SIMULATOR_DEVICE_CREDENTIAL;
-if (!deviceCode || !deviceCredential) {
-  console.error(
-    "Set SIMULATOR_DEVICE_CODE and SIMULATOR_DEVICE_CREDENTIAL for a provisioned device.",
-  );
-  process.exit(1);
+
+const validScenarios: SmartRoomScenario[] = [
+  "cycle",
+  "bright_motion",
+  "dark_motion",
+  "motion_stop",
+  "temp_high",
+  "temp_low",
+  "dht_fail",
+  "manual_auto",
+];
+
+export function readSimulatorConfig(environment: NodeJS.ProcessEnv): {
+  deviceCode: string;
+  deviceCredential: string;
+  scenario: SmartRoomScenario;
+} {
+  const deviceCode = environment.SIMULATOR_DEVICE_CODE;
+  const deviceCredential = environment.SIMULATOR_DEVICE_CREDENTIAL;
+  const scenario = (environment.SIMULATOR_SCENARIO ??
+    "cycle") as SmartRoomScenario;
+  if (!deviceCode || !deviceCredential) {
+    throw new Error(
+      "Set SIMULATOR_DEVICE_CODE and SIMULATOR_DEVICE_CREDENTIAL for a provisioned device.",
+    );
+  }
+  if (!validScenarios.includes(scenario)) {
+    throw new Error(`Unknown SIMULATOR_SCENARIO: ${scenario}`);
+  }
+  return { deviceCode, deviceCredential, scenario };
 }
-const client = mqtt.connect(brokerUrl, {
-  clientId: `icc-simulator-${randomUUID()}`,
-  reconnectPeriod: 2000,
-  will: {
-    topic: `iot/v1/devices/${deviceCode}/availability`,
-    payload: JSON.stringify({
-      device_credential: deviceCredential,
-      status: "offline",
-      timestamp: new Date().toISOString(),
-    }),
-    qos: 1,
-    retain: false,
-  },
-});
 
-const base = `iot/v1/devices/${deviceCode}`;
-const commandTopic = `${base}/commands`;
-const telemetryTopic = `${base}/telemetry`;
-const stateTopic = `${base}/state`;
-const availabilityTopic = `${base}/availability`;
+export function startSmartRoomSimulator(
+  environment: NodeJS.ProcessEnv = process.env,
+): MqttClient {
+  const { deviceCode, deviceCredential, scenario } =
+    readSimulatorConfig(environment);
 
-client.on("connect", () => {
-  client.subscribe(commandTopic, { qos: 1 });
-  client.publish(
-    availabilityTopic,
-    JSON.stringify({
-      device_credential: deviceCredential,
-      status: "online",
-      timestamp: new Date().toISOString(),
-    }),
-    { qos: 1, retain: false },
-  );
-  setInterval(() => {
-    const temperature = Number((28 + Math.random() * 4).toFixed(1));
-    const humidity = Number((65 + Math.random() * 12).toFixed(1));
+  const bootId = randomUUID().slice(0, 8);
+  const room = new SmartRoomState();
+  let sequence = 0;
+  const startedAt = Date.now();
+  const base = `iot/v1/devices/${deviceCode}`;
+  const commandTopic = `${base}/commands`;
+  const telemetryTopic = `${base}/telemetry`;
+  const stateTopic = `${base}/state`;
+  const availabilityTopic = `${base}/availability`;
+
+  const client = mqtt.connect(brokerUrl, {
+    clientId: `icc-smart-room-${bootId}`,
+    reconnectPeriod: 2000,
+    will: {
+      topic: availabilityTopic,
+      payload: JSON.stringify({
+        device_credential: deviceCredential,
+        status: "offline",
+      }),
+      qos: 1,
+      retain: false,
+    },
+  });
+
+  function publishAvailability(
+    status: "online" | "offline",
+    callback?: () => void,
+  ): void {
+    client.publish(
+      availabilityTopic,
+      JSON.stringify({
+        device_credential: deviceCredential,
+        status,
+      }),
+      { qos: 1, retain: false },
+      callback,
+    );
+  }
+
+  function publishTelemetry(): void {
+    sequence += 1;
+    room.updateSensors(
+      scenarioInput(scenario, Date.now() - startedAt),
+      Date.now(),
+    );
     client.publish(
       telemetryTopic,
       JSON.stringify({
         device_credential: deviceCredential,
-        message_id: randomUUID(),
+        message_id: createBootMessageId(bootId, sequence),
         schema_version: 1,
         timestamp: new Date().toISOString(),
-        values: { temperature, humidity },
+        values: room.telemetry(),
       }),
       { qos: 1 },
     );
-  }, 5000);
-});
+  }
 
-client.on("message", (topic, payload) => {
-  if (topic !== commandTopic) return;
-  try {
-    const command = JSON.parse(payload.toString()) as {
-      command_id: string;
-      schema_version: number;
-      actuator: string;
-      value: boolean | number | string;
-      expires_at: string;
+  client.on("connect", () => {
+    client.subscribe(commandTopic, { qos: 1 });
+    publishAvailability("online");
+    publishTelemetry();
+  });
+
+  const telemetryTimer = setInterval(publishTelemetry, 3000);
+  telemetryTimer.unref();
+
+  client.on("message", (topic, payload) => {
+    if (topic !== commandTopic) return;
+    let command: {
+      command_id?: unknown;
+      schema_version?: unknown;
+      actuator?: unknown;
+      value?: unknown;
+      expires_at?: unknown;
     };
+    try {
+      command = JSON.parse(payload.toString()) as typeof command;
+    } catch (error) {
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          message: "Simulator ignored invalid JSON command",
+          error: error instanceof Error ? error.message : "Unknown error",
+        }),
+      );
+      return;
+    }
+
     if (
+      typeof command.command_id !== "string" ||
       command.schema_version !== 1 ||
-      new Date(command.expires_at).getTime() <= Date.now()
+      typeof command.actuator !== "string" ||
+      typeof command.expires_at !== "string"
     ) {
       return;
     }
+
+    const result = room.handleCommand(
+      command.command_id,
+      command.actuator,
+      command.value,
+      command.expires_at,
+      Date.now(),
+    );
+    if (!result) return;
     client.publish(
       stateTopic,
       JSON.stringify({
         device_credential: deviceCredential,
         command_id: command.command_id,
         schema_version: 1,
-        actuator: command.actuator,
-        value: command.value,
-        success: true,
-        timestamp: new Date().toISOString(),
+        actuator: result.actuator,
+        value: result.value,
+        success: result.success,
       }),
       { qos: 1 },
     );
-  } catch {
-    // Invalid simulator commands are ignored.
-  }
-});
+    publishTelemetry();
+  });
 
-process.on("SIGINT", () => {
-  client.publish(
-    availabilityTopic,
-    JSON.stringify({
-      device_credential: deviceCredential,
-      status: "offline",
-      timestamp: new Date().toISOString(),
-    }),
-    { qos: 1, retain: true },
-    () => client.end(true),
-  );
-});
+  let stopping = false;
+  process.once("SIGINT", () => {
+    if (stopping) return;
+    stopping = true;
+    clearInterval(telemetryTimer);
+    publishAvailability("offline", () =>
+      client.end(false, {}, () => process.exit(0)),
+    );
+  });
+
+  return client;
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  try {
+    startSmartRoomSimulator();
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        message:
+          error instanceof Error ? error.message : "Simulator could not start",
+      }),
+    );
+    process.exit(1);
+  }
+}

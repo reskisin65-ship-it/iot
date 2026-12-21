@@ -55,17 +55,17 @@ Docker broker startup, laptop IP discovery, Windows firewall rules, phone
 access, broker checks, and recovery steps. Docker is optional; native
 Mosquitto can be used when available.
 
-## Optional simulator for integration testing
+## Optional Smart Room simulator for integration testing
 
 The simulator publishes synthetic values only for a specifically provisioned
 device. It is not enabled by the app and does not provide production data.
-Create datastreams named `temperature` and `humidity` and an actuator named
-`led` on the device, then set the device code and credential in the local root
-`.env`:
+Create a Smart Room template device in the web UI, then set the device code,
+one-time credential, and scenario in the local root `.env`:
 
 ```dotenv
 SIMULATOR_DEVICE_CODE=ESP32-XXXXXXXX
 SIMULATOR_DEVICE_CREDENTIAL=the-one-time-credential
+SIMULATOR_SCENARIO=cycle
 ```
 
 Run in another terminal:
@@ -76,6 +76,24 @@ npm run simulate:device --workspace backend
 
 Stop it with Ctrl+C. To use physical hardware instead, configure the firmware
 in `firmware/esp32-smart-room`; do not run the simulator for that device.
+
+The simulator publishes all nine Smart Room telemetry keys every 3 seconds,
+uses a boot ID plus monotonic sequence in `message_id`, and handles `led` and
+`auto_mode` commands with ACK. It starts in AUTO and reproduces:
+
+- dark + motion: LED ON;
+- bright + motion: LED OFF;
+- motion hold: LED remains ON for 30 seconds after the last motion;
+- temperature above 30°C: buzzer ON;
+- temperature at or below 29°C: buzzer OFF;
+- temperatures between 29°C and 30°C: retain the previous buzzer state;
+- DHT failure: omit temperature/humidity and force buzzer OFF.
+
+`SIMULATOR_SCENARIO` supports `cycle`, `bright_motion`, `dark_motion`,
+`motion_stop`, `temp_high`, `temp_low`, `dht_fail`, and `manual_auto`.
+The `cycle` scenario repeats the documented transitions. Use `manual_auto`
+to hold dark + motion, then send `led=false` from the web UI, followed by
+`auto_mode=true` to verify MANUAL and return to AUTO.
 
 ## Quality checks
 
