@@ -1,6 +1,7 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import mqtt, { type MqttClient } from "mqtt";
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
@@ -9,6 +10,9 @@ import {
   SmartRoomState,
   type SmartRoomScenario,
 } from "./smart-room.js";
+
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+dotenv.config({ path: path.resolve(process.cwd(), "../.env") });
 
 const brokerUrl = process.env.MQTT_URL ?? "mqtt://localhost:1883";
 
