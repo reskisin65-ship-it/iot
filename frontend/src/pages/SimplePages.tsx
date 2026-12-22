@@ -869,14 +869,19 @@ export function AutomationsPage() {
   );
 }
 
+function localDateTimeInput(date: Date): string {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
 export function HistoryPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [deviceId, setDeviceId] = useState("");
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [from, setFrom] = useState(() =>
-    new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    localDateTimeInput(new Date(Date.now() - 24 * 60 * 60 * 1000)),
   );
-  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 16));
+  const [to, setTo] = useState(() => localDateTimeInput(new Date()));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -896,6 +901,7 @@ export function HistoryPage() {
       setRows([]);
       return;
     }
+
     setLoading(true);
     try {
       const response = await api.get(`/devices/${deviceId}/telemetry`, {

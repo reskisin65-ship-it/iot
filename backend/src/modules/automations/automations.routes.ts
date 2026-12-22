@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { databasePool } from "../../db/pool.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { isSmartRoomAutomationForbidden } from "../../presets/smart-room.js";
 
 export const automationsRouter = Router();
 automationsRouter.use(requireAuth);
@@ -48,13 +49,29 @@ automationsRouter.post("/", async (request, response) => {
     return;
   }
   const owner = await databasePool.query(
-    "SELECT id FROM devices WHERE id=$1 AND user_id=$2",
+    "SELECT id, template FROM devices WHERE id=$1 AND user_id=$2",
     [parsed.data.device_id, request.authUser!.id],
   );
   if (!owner.rows[0]) {
     response.status(404).json({
       success: false,
       error: { code: "NOT_FOUND", message: "Perangkat tidak ditemukan" },
+    });
+    return;
+  }
+  if (
+    isSmartRoomAutomationForbidden(
+      owner.rows[0].template as string,
+      parsed.data.action_config.actuator_key,
+    )
+  ) {
+    response.status(400).json({
+      success: false,
+      error: {
+        code: "SMART_ROOM_AUTOMATION_FORBIDDEN",
+        message:
+          "Automation server tidak dapat mengontrol led atau auto_mode pada device Smart Room",
+      },
     });
     return;
   }
@@ -166,6 +183,37 @@ automationsRouter.patch("/:id", async (request, response) => {
         code: "VALIDATION_ERROR",
         message: "Request tidak valid",
         details: parsed.error.issues,
+      },
+    });
+    return;
+  }
+  const automation = await databasePool.query(
+    `SELECT r.id, d.template
+     FROM automation_rules r
+     JOIN devices d ON d.id=r.device_id
+     WHERE r.id=$1 AND r.user_id=$2`,
+    [request.params.id, request.authUser!.id],
+  );
+  if (!automation.rows[0]) {
+    response.status(404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: "Automation tidak ditemukan" },
+    });
+    return;
+  }
+  if (
+    parsed.data.action_config &&
+    isSmartRoomAutomationForbidden(
+      automation.rows[0].template as string,
+      parsed.data.action_config.actuator_key,
+    )
+  ) {
+    response.status(400).json({
+      success: false,
+      error: {
+        code: "SMART_ROOM_AUTOMATION_FORBIDDEN",
+        message:
+          "Automation server tidak dapat mengontrol led atau auto_mode pada device Smart Room",
       },
     });
     return;

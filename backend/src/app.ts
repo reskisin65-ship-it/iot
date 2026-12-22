@@ -29,10 +29,20 @@ app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 app.use(
   rateLimit({
-    windowMs: 60_000,
-    limit: 120,
+    windowMs: config.RATE_LIMIT_WINDOW_MS,
+    limit: config.RATE_LIMIT_MAX,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    skip: (request) => request.path === "/health" || request.path === "/ready",
+    handler: (_request, response) => {
+      response.status(429).json({
+        success: false,
+        error: {
+          code: "TOO_MANY_REQUESTS",
+          message: "Too many requests, please try again later.",
+        },
+      });
+    },
   }),
 );
 

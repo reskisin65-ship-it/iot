@@ -16,3 +16,14 @@ test("device routes reject missing authentication", async () => {
   assert.equal(response.status, 401);
   assert.equal(response.body.error.code, "UNAUTHORIZED");
 });
+
+test("dashboard API rate limit allows normal authenticated-page request volume", async () => {
+  for (let requestNumber = 0; requestNumber < 298; requestNumber += 1) {
+    const response = await request(app).get("/api/v1/auth/me");
+    assert.equal(response.status, 401);
+  }
+
+  const limited = await request(app).get("/api/v1/auth/me");
+  assert.equal(limited.status, 429);
+  assert.equal(limited.body.error.code, "TOO_MANY_REQUESTS");
+});

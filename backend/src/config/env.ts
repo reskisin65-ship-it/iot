@@ -30,6 +30,13 @@ const environmentSchema = z.object({
     .default("development_only_secret_replace_before_production"),
   COOKIE_SECURE: z.enum(["true", "false"]).default("false"),
   COMMAND_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(3600).default(30),
+  RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(3_600_000)
+    .default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(10).max(10_000).default(300),
 });
 
 const parsedEnvironment = environmentSchema.safeParse(process.env);

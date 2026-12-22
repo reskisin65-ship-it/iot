@@ -18,6 +18,7 @@ type Device = {
   device_code: string;
   name: string;
   description: string | null;
+  template: "generic" | "smart_room";
   status: "online" | "offline";
   last_seen: string | null;
 };
@@ -32,9 +33,11 @@ export default function DevicesPage() {
   const [editing, setEditing] = useState<Device | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [template, setTemplate] = useState<"generic" | "smart_room">("generic");
   const [submitting, setSubmitting] = useState(false);
   const [provisionedCredential, setProvisionedCredential] = useState("");
   const [provisionedCode, setProvisionedCode] = useState("");
+  const [presetMessage, setPresetMessage] = useState("");
   const { socket } = useRealtime();
 
   const loadDevices = useCallback(async () => {
@@ -90,6 +93,7 @@ export default function DevicesPage() {
         const response = await api.post("/devices", {
           name,
           description: description || undefined,
+          template,
         });
         setProvisionedCredential(response.data.data.credential as string);
         setProvisionedCode(response.data.data.device.device_code as string);
@@ -98,6 +102,7 @@ export default function DevicesPage() {
       setEditing(null);
       setName("");
       setDescription("");
+      setTemplate("generic");
       await loadDevices();
     } catch (createError) {
       setError(
@@ -107,6 +112,36 @@ export default function DevicesPage() {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function applySmartRoomPreset(device: Device) {
+    if (
+      !window.confirm(
+        `Terapkan preset Smart Room ke ${device.name}? Item yang sudah ada tidak akan ditimpa.`,
+      )
+    )
+      return;
+    setError("");
+    setPresetMessage("");
+    try {
+      const response = await api.post(
+        `/devices/${device.id}/apply-smart-room-preset`,
+      );
+      const preset = response.data.data.preset as {
+        datastreams: { created: string[]; existing: string[] };
+        actuators: { created: string[]; existing: string[] };
+      };
+      setPresetMessage(
+        `${device.name}: ${preset.datastreams.created.length} datastream dan ${preset.actuators.created.length} aktuator dibuat; item lama dipertahankan.`,
+      );
+      await loadDevices();
+    } catch (applyError) {
+      setError(
+        applyError instanceof Error
+          ? applyError.message
+          : "Gagal menerapkan preset Smart Room.",
+      );
     }
   }
 
@@ -152,6 +187,11 @@ export default function DevicesPage() {
       {error && (
         <div className="error-banner" role="alert">
           {error}
+        </div>
+      )}
+      {presetMessage && (
+        <div className="success-banner" role="status">
+          {presetMessage}
         </div>
       )}
       <div className="page-heading">
@@ -251,6 +291,11 @@ export default function DevicesPage() {
                 <h2>{device.name}</h2>
                 <small>{device.device_code}</small>
               </Link>
+              <span
+                className={`badge ${device.template === "smart_room" ? "badge--smart-room" : "badge--muted"}`}
+              >
+                {device.template === "smart_room" ? "Smart Room" : "Generik"}
+              </span>
               <dl>
                 <div>
                   <dt>Status</dt>
@@ -278,6 +323,15 @@ export default function DevicesPage() {
               <Link className="device-open-link" to={`/devices/${device.id}`}>
                 Buka perangkat →
               </Link>
+              {device.template === "generic" && (
+                <button
+                  className="button button--full apply-preset-button"
+                  type="button"
+                  onClick={() => void applySmartRoomPreset(device)}
+                >
+                  Terapkan preset Smart Room
+                </button>
+              )}
             </article>
           ))}
         </section>
@@ -314,6 +368,20 @@ export default function DevicesPage() {
                 onChange={(event) => setDescription(event.target.value)}
               />
             </label>
+            {!editing && (
+              <label>
+                Template perangkat
+                <select
+                  value={template}
+                  onChange={(event) =>
+                    setTemplate(event.target.value as "generic" | "smart_room")
+                  }
+                >
+                  <option value="generic">Generik</option>
+                  <option value="smart_room">Smart Room</option>
+                </select>
+              </label>
+            )}
             <div className="modal-actions">
               <button
                 className="button"
